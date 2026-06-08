@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makarna AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+  {% if not authenticated %}
+  <main class="auth-screen">
+    <section class="auth-layout">
+      <div class="auth-copy">
+        <div class="brand-mark">M</div>
+        <p class="eyebrow">Makarna AI</p>
+        <h1>{{ _t('home.tagline') }}</h1>
+        <p>{{ _t('home.description') }}</p>
+      </div>
+      <div class="auth-stack">
+        <form method="post" action="{{ url_for('login') }}" class="auth-panel compact glass">
+          <h2>{{ _t('auth.login') }}</h2>
+          {% if error %}<p class="error">{{ error }}</p>{% endif %}
+          <input name="username" autocomplete="username" placeholder="Kullanıcı adı" required>
+          <input name="password" type="password" autocomplete="current-password" placeholder="Şifre" required>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;"><input type="checkbox" name="remember"> {{ _t('auth.remember') }}</label>
+          <button class="primary-button" type="submit">{{ _t('auth.login') }}</button>
+        </form>
+        <form method="post" action="{{ url_for('register') }}" class="auth-panel compact secondary-panel glass">
+          <h2>{{ _t('auth.register') }}</h2>
+          {% if register_error %}<p class="error">{{ register_error }}</p>{% endif %}
+          <input name="username" autocomplete="username" placeholder="Yeni kullanıcı adı" required>
+          <input name="password" type="password" autocomplete="new-password" placeholder="Yeni şifre" required>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;"><input type="checkbox" name="remember"> {{ _t('auth.remember') }}</label>
+          <button class="ghost-button" type="submit">{{ _t('auth.register') }}</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  {% else %}
+  <div id="consentGate" class="consent-gate">
+    <section class="consent-panel glass">
+      <p class="eyebrow">Makarna AI</p>
+      <h1>Gizlilik ve açık rıza</h1>
+      <p>Bu uygulamada sohbet mesajları tarayıcı LocalStorage alanında tutulur. Görsel yüklerseniz dosya sunucuda saklanır ve yetkili canlı destek ekibi tarafından görülebilir.</p>
+      <label class="check-row">
+        <input id="consentCheck" type="checkbox">
+        <span>Gizlilik bilgilendirmesini okudum; sohbet ve isteğe bağlı görsel paylaşımı için açık rıza veriyorum.</span>
+      </label>
+      <button id="consentButton" class="primary-button" disabled>Chate geç</button>
+    </section>
+  </div>
+
+  <main class="app-shell" aria-live="polite">
+    <header class="topbar glass">
+      <div class="brand-line">
+        <span class="brand-mark small">M</span>
+        <strong>Makarna AI</strong>
+        <span id="modeBadge" class="badge">{{ _t('admin.header.bot_mode') }}</span>
+        <button id="themeToggle" class="theme-toggle" title="Tema değiştir">Aydınlık</button>
+        <div id="audioControls" class="audio-controls" style="display:inline-flex;align-items:center;gap:8px;margin-left:12px;">
+          <button id="muteBtn" class="icon-button" title="Sessiz/Çal">🔊</button>
+          <input id="volumeSlider" type="range" min="0" max="100" value="60" style="width:120px;">
+        </div>
+      </div>
+      <div class="top-actions">
+        <span>{{ username }}</span>
+        <span id="activeRoomLabel">Oda yok</span>
+        <a class="ghost-link" href="{{ url_for('logout') }}">Çıkış</a>
+      </div>
+    </header>
+
+    <section id="homeView" class="view active">
+      <div class="hero-strip glass">
+        <p class="eyebrow">Yerli destek asistanı</p>
+        <h2>{{ _t('home.hero_title') }}</h2>
+        <p>{{ _t('home.description') }}</p>
+      </div>
+      <div class="metric-strip">
+        <div class="glass"><strong>AI</strong><span>Otomatik yanıt</span></div>
+        <div class="glass"><strong>Live</strong><span>Moderator devri</span></div>
+        <div class="glass"><strong>Secure</strong><span>Onaylı yükleme</span></div>
+      </div>
+      <div class="info-grid">
+        <article>
+          <h3>Şeffaf kullanım</h3>
+          <p>Görsel paylaşımı sadece onayınızla yapılır ve yüklenen içerikler destek amacıyla işlenir.</p>
+        </article>
+        <article>
+          <h3>Canlı destek</h3>
+          <p>Yetkili moderatör gerektiğinde botu durdurup aynı odada yanıt verebilir.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="chatView" class="view">
+      <div class="chat-layout">
+        <aside class="rooms-panel glass">
+            <button id="newRoomButton" class="primary-button">{{ _t('button.new_chat') }}</button>
+          <div id="roomList" class="room-list"></div>
+          <div class="global-feed">
+            <h3>Global Akış</h3>
+            <div id="globalFeed"></div>
+          </div>
+        </aside>
+        <section class="chat-panel glass">
+          <div id="messages" class="messages"></div>
+          <!-- Room controls are admin-only; controls removed from user UI -->
+          <form id="messageForm" class="composer">
+            <label class="icon-button" title="Dosya yükle">
+                <input id="fileInput" type="file" accept="*/*" hidden>
+                +
+              </label>
+            <input id="messageInput" autocomplete="off" placeholder="{{ _t('composer.placeholder') }}">
+            <button class="primary-button" type="submit">{{ _t('composer.send') }}</button>
+          <div id="linkPreview" style="margin-top:8px;display:none;border:1px solid #eee;padding:8px;border-radius:8px;max-width:420px;">
+            <img id="linkPreviewImage" src="" alt="" style="max-width:100px;float:left;margin-right:8px;display:none;">
+            <div id="linkPreviewText">
+              <div id="linkPreviewTitle" style="font-weight:600"></div>
+              <div id="linkPreviewDesc" style="color:#666;font-size:0.9rem"></div>
+              <div id="linkPreviewUrl" style="color:#888;font-size:0.8rem;margin-top:6px"></div>
+            </div>
+            <div style="clear:both"></div>
+          </div>
+          </form>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+            <button id="requestCloseBtn" class="ghost-button">Odayı kapatmak istiyorum</button>
+            <small id="requestCloseHint" style="color:var(--muted)"></small>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="friendsView" class="view">
+      <div class="tool-panel glass">
+        <h2>Arkadaşlar</h2>
+        <form id="friendForm" class="inline-form">
+          <input id="friendInput" placeholder="Arkadaş adı">
+          <button class="primary-button" type="submit">Ekle</button>
+        </form>
+        <ul id="friendList" class="simple-list"></ul>
+      </div>
+    </section>
+
+    <section id="searchView" class="view">
+      <div class="tool-panel glass">
+        <h2>Arama</h2>
+        <input id="searchInput" class="wide-input" placeholder="Sohbetlerde ara">
+        <div id="searchResults" class="search-results"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button data-view="homeView" class="active">Ev</button>
+    <button data-view="chatView">AI Sohbetleri</button>
+    <button data-view="friendsView">Arkadaşlar</button>
+    <button data-view="searchView">Arama</button>
+  </nav>
+
+  <script>
+    (function(){
+      const serverDevice = "{{ device_type }}" || 'desktop';
+      function guessDeviceFromClient(){
+        try{
+          if (navigator.userAgentData && navigator.userAgentData.mobile) return 'mobile';
+        }catch(e){}
+        const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+        if (w <= 760) return 'mobile';
+        if (w <= 1024) return 'tablet';
+        return 'desktop';
+      }
+      const clientDevice = guessDeviceFromClient();
+      const finalDevice = serverDevice && serverDevice !== 'desktop' ? serverDevice : clientDevice;
+      document.documentElement.classList.add('device-' + finalDevice);
+      window.deviceType = finalDevice;
+    })();
+    const socket = io();
+    const serverUserId = "{{ user_id }}";
+    const serverUsername = "{{ username }}";
+    const storageKey = "makarna_ai_state_v1";
+    const userIdKey = "makarna_ai_user_id";
+    const consentKey = "makarna_ai_consent";
+    const loginKey = "makarna_ai_login";
+
+    // Global cookie helpers (available to all handlers)
+    function setCookie(name, value, days) {
+      let expires = "";
+      if (days) {
+        const d = new Date(); d.setTime(d.getTime() + (days*24*60*60*1000));
+        expires = "; expires=" + d.toUTCString();
+      }
+      document.cookie = name + "=" + encodeURIComponent(value) + expires + "; path=/";
+    }
+    function getCookie(name) {
+      const v = document.cookie.match('(?:^|; )' + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)');
+      return v ? decodeURIComponent(v[1]) : null;
+    }
+
+    localStorage.setItem(userIdKey, serverUserId);
+    localStorage.setItem(loginKey, JSON.stringify({ username: serverUsername, user_id: serverUserId, logged_in: true }));
+
+    const state = JSON.parse(localStorage.getItem(storageKey) || '{"rooms":[],"messages":{},"activeRoomId":null,"friends":[],"global":[] }');
+    const consentGate = document.getElementById("consentGate");
+    const consentCheck = document.getElementById("consentCheck");
+    const consentButton = document.getElementById("consentButton");
+    const roomList = document.getElementById("roomList");
+    const messagesEl = document.getElementById("messages");
+    const activeRoomLabel = document.getElementById("activeRoomLabel");
+    const globalFeed = document.getElementById("globalFeed");
+
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function hasConsent() {
+      return localStorage.getItem(consentKey) === "true";
+    }
+
+    function showAppIfConsented() {
+      consentGate.style.display = hasConsent() ? "none" : "grid";
+      if (hasConsent() && state.rooms.length === 0) createRoom();
+      renderAll();
+    }
+
+    consentCheck.addEventListener("change", () => {
+      consentButton.disabled = !consentCheck.checked;
+    });
+
+    consentButton.addEventListener("click", () => {
+      localStorage.setItem(consentKey, "true");
+        // also set cookie for visibility in cookie editors
+        setCookie('makarna_ai_consent','1',365);
+      showAppIfConsented();
+    });
+
+    document.querySelectorAll(".bottom-nav button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".bottom-nav button").forEach((item) => item.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((view) => view.classList.remove("active"));
+        button.classList.add("active");
+        document.getElementById(button.dataset.view).classList.add("active");
+      });
+    });
+
+    function createRoom(roomId = crypto.randomUUID().slice(0, 10)) {
+      if (!state.rooms.includes(roomId)) state.rooms.push(roomId);
+      state.messages[roomId] ||= [];
+      state.activeRoomId = roomId;
+      saveState();
+      socket.emit("join_room", { room_id: roomId });
+      renderAll();
+    }
+
+    document.getElementById("newRoomButton").addEventListener("click", () => createRoom());
+
+    function renderRooms() {
+      roomList.innerHTML = "";
+      state.rooms.forEach((roomId) => {
+        const button = document.createElement("button");
+        button.className = "room-button" + (roomId === state.activeRoomId ? " active" : "");
+        button.textContent = `Oda ${roomId}`;
+        button.addEventListener("click", () => {
+          state.activeRoomId = roomId;
+          saveState();
+          socket.emit("join_room", { room_id: roomId });
+          renderAll();
+        });
+        roomList.appendChild(button);
+      });
+    }
+
+    function renderMessages() {
+      const roomId = state.activeRoomId;
+      activeRoomLabel.textContent = roomId ? `Aktif oda: ${roomId}` : "Oda yok";
+      messagesEl.innerHTML = "";
+      (state.messages[roomId] || []).forEach((message) => {
+        const row = document.createElement("div");
+        row.className = `message ${message.sender || "system"}`;
+        const meta = document.createElement("span");
+        meta.className = "message-meta";
+        meta.textContent = message.name || message.sender || "Sistem";
+        row.appendChild(meta);
+        if (message.kind === "image") {
+          const img = document.createElement("img");
+          img.src = message.url;
+          img.alt = message.filename || "Yüklenen görsel";
+          row.appendChild(img);
+        } else if (message.kind === "video") {
+          const vid = document.createElement('video'); vid.controls = true; vid.src = message.url; vid.style.maxWidth = '100%'; row.appendChild(vid);
+        } else if (message.kind === 'audio') {
+          const a = document.createElement('audio'); a.controls = true; a.src = message.url; row.appendChild(a);
+        } else if (message.kind === 'code') {
+          const link = document.createElement('a'); link.href = message.url; link.textContent = message.filename || 'Kod dosyası'; link.target = '_blank';
+          const note = document.createElement('p'); note.textContent = 'Kod dosyası (yalnızca admin yükledi).'; row.appendChild(note); row.appendChild(link);
+        } else if (message.kind === 'file') {
+          const link = document.createElement('a'); link.href = message.url; link.textContent = message.filename || 'Dosya'; link.target = '_blank'; row.appendChild(link);
+        } else {
+          const text = document.createElement("p");
+          text.textContent = message.text;
+          row.appendChild(text);
+        }
+        messagesEl.appendChild(row);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function renderGlobal() {
+      globalFeed.innerHTML = "";
+      state.global.slice(-8).forEach((message) => {
+        const item = document.createElement("p");
+        item.textContent = message.text;
+        globalFeed.appendChild(item);
+      });
+    }
+
+    function renderFriends() {
+      const friendList = document.getElementById("friendList");
+      friendList.innerHTML = "";
+      state.friends.forEach((friend) => {
+        const li = document.createElement("li");
+        li.textContent = friend;
+        friendList.appendChild(li);
+      });
+    }
+
+    function renderAll() {
+      renderRooms();
+      renderMessages();
+      renderGlobal();
+      renderFriends();
+    }
+
+    document.getElementById("messageForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("messageInput");
+      const text = input.value.trim();
+      if (!text || !state.activeRoomId) return;
+      // Emit the message and show a temporary "Makarna AI yazıyor..." typing placeholder
+      const roomId = state.activeRoomId;
+      // include link preview if present
+      const previewEl = document.getElementById('linkPreview');
+      let preview = null;
+      if (previewEl && previewEl.style.display !== 'none'){
+        preview = {
+          url: document.getElementById('linkPreviewUrl').textContent || null,
+          title: document.getElementById('linkPreviewTitle').textContent || null,
+          description: document.getElementById('linkPreviewDesc').textContent || null,
+          image: document.getElementById('linkPreviewImage').src || null,
+        };
+      }
+      socket.emit("user_message", { room_id: roomId, text, preview });
+      input.value = "";
+      // hide preview after send
+      hidePreview();
+      // create typing placeholder for AI response
+      const typingId = `typing-${roomId}`;
+      if (!document.getElementById(typingId)) {
+        const placeholder = document.createElement('div');
+        placeholder.id = typingId;
+        placeholder.className = 'message ai typing';
+        const meta = document.createElement('span');
+        meta.className = 'message-meta';
+        meta.textContent = 'Makarna AI - yazıyor...';
+        const dots = document.createElement('p');
+        dots.className = 'typing-dots';
+        dots.innerHTML = '<span>.</span><span>.</span><span>.</span>';
+        placeholder.appendChild(meta);
+        placeholder.appendChild(dots);
+        messagesEl.appendChild(placeholder);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        // play a gentle typing sound loop
+        if (window.startTypingSound) window.startTypingSound(roomId);
+      }
+    });
+
+    // Link preview handling
+    const linkPreview = document.getElementById('linkPreview');
+    const linkPreviewImage = document.getElementById('linkPreviewImage');
+    const linkPreviewTitle = document.getElementById('linkPreviewTitle');
+    const linkPreviewDesc = document.getElementById('linkPreviewDesc');
+    const linkPreviewUrl = document.getElementById('linkPreviewUrl');
+
+    function showPreview(data){
+      if(!data) return hidePreview();
+      linkPreview.style.display = 'block';
+      linkPreviewTitle.textContent = data.title || '';
+      linkPreviewDesc.textContent = data.description || '';
+      linkPreviewUrl.textContent = data.url || '';
+      if (data.image){ linkPreviewImage.src = data.image; linkPreviewImage.style.display = 'block'; } else { linkPreviewImage.style.display = 'none'; }
+    }
+    function hidePreview(){ linkPreview.style.display = 'none'; linkPreviewImage.style.display='none'; linkPreviewTitle.textContent=''; linkPreviewDesc.textContent=''; linkPreviewUrl.textContent=''; }
+
+    let previewTimer = null;
+    document.getElementById('messageInput').addEventListener('input', (e)=>{
+      clearTimeout(previewTimer);
+      const v = e.target.value || '';
+      const m = v.match(/https?:\/\/[^\s]+/i);
+      if (!m){ hidePreview(); return; }
+      const url = m[0];
+      previewTimer = setTimeout(async ()=>{
+        try{
+          const res = await fetch('/api/preview?url=' + encodeURIComponent(url));
+          if (!res.ok) return hidePreview();
+          const data = await res.json();
+          if (data && !data.error) showPreview(data); else hidePreview();
+        }catch(e){ hidePreview(); }
+      }, 600);
+    });
+
+    // Room controls are admin-only; user UI does not include rename/close controls.
+
+    document.getElementById("fileInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file || !state.activeRoomId || !hasConsent()) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("room_id", state.activeRoomId);
+      formData.append("sender", "user");
+      formData.append("consent", "true");
+      const response = await fetch("/api/upload", { method: "POST", body: formData });
+      if (!response.ok) {
+        alert((await response.json()).error || "Yükleme başarısız.");
+      } else {
+        // play upload sound on success
+        if (window.playUploadSound) window.playUploadSound();
+        // show a fallback message immediately in case the socket event doesn't arrive
+        try{
+          const data = await response.json();
+          const url = data.url;
+          const filename = data.filename || file.name;
+          let kind = 'file';
+          if (file.type.startsWith('image/')) kind = 'image';
+          else if (file.type.startsWith('video/')) kind = 'video';
+          else if (file.type.startsWith('audio/')) kind = 'audio';
+          const roomId = state.activeRoomId;
+          state.messages[roomId] ||= [];
+          if (!state.messages[roomId].some((m)=> m.url === url)){
+            const tempMsg = {
+              id: url,
+              kind,
+              sender: 'user',
+              name: serverUsername || 'Kullanıcı',
+              room_id: roomId,
+              user_id: localStorage.getItem(userIdKey),
+              url,
+              filename,
+              created_at: new Date().toISOString(),
+            };
+            state.messages[roomId].push(tempMsg);
+            saveState();
+            renderAll();
+          }
+        }catch(e){}
+      }
+      event.target.value = "";
+    });
+
+    document.getElementById("friendForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("friendInput");
+      const name = input.value.trim();
+      if (!name) return;
+      state.friends.push(name);
+      input.value = "";
+      saveState();
+      renderFriends();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (event) => {
+      const term = event.target.value.toLowerCase();
+      const results = document.getElementById("searchResults");
+      results.innerHTML = "";
+      Object.entries(state.messages).forEach(([roomId, messages]) => {
+        messages.filter((message) => (message.text || message.filename || "").toLowerCase().includes(term)).forEach((message) => {
+          const item = document.createElement("p");
+          item.textContent = `${roomId}: ${message.text || message.filename}`;
+          results.appendChild(item);
+        });
+      });
+    });
+
+    socket.on("connect", () => {
+      if (hasConsent()) state.rooms.forEach((roomId) => socket.emit("join_room", { room_id: roomId }));
+    });
+
+    socket.on("room_joined", (payload) => {
+      state.messages[payload.room_id] ||= [];
+      if (payload.history && payload.history.length > state.messages[payload.room_id].length) {
+        state.messages[payload.room_id] = payload.history;
+        saveState();
+        renderAll();
+      }
+    });
+
+    socket.on('room_closed', (payload)=>{
+      const rid = payload && payload.room_id;
+      if (!rid) return;
+      // remove room from state
+      state.rooms = state.rooms.filter(r=>r!==rid);
+      delete state.messages[rid];
+      if (state.activeRoomId === rid) state.activeRoomId = null;
+      saveState(); renderAll();
+      alert(`Oda kapatıldı: ${rid}`);
+    });
+
+    socket.on('room_updated', (payload)=>{
+      const rid = payload.room_id; if (!rid) return;
+      // update local saved snapshot if present
+      state.messages[rid] ||= [];
+      // store display_name and ai_name in local room metadata
+      // we'll attach to a transient rooms object for UI hints
+      window._roomMeta = window._roomMeta || {};
+      window._roomMeta[rid] = { display_name: payload.display_name, ai_name: payload.ai_name };
+      renderAll();
+    });
+
+    socket.on("chat_message", (message) => {
+      state.messages[message.room_id] ||= [];
+      if (!state.messages[message.room_id].some((item) => item.id === message.id || (item.url && message.url && item.url === message.url))) {
+        state.messages[message.room_id].push(message);
+        saveState();
+        renderAll();
+      }
+    });
+
+    socket.on("global_announcement", (message) => {
+      state.global.push(message);
+      saveState();
+      renderGlobal();
+      // show temporary top banner
+      try{
+        const header = document.querySelector('.topbar') || document.body;
+        const b = document.createElement('div');
+        b.className = 'top-banner';
+        b.textContent = message.text || 'Duyuru';
+        b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9999;box-shadow:0 6px 18px rgba(0,0,0,0.25);opacity:1;transition:opacity 0.6s';
+        document.body.appendChild(b);
+        setTimeout(()=>{ b.style.opacity = '0'; setTimeout(()=>{ try{ b.remove(); }catch(e){} }, 600); }, 7000);
+      }catch(e){}
+    });
+
+    socket.on("bot_status", (status) => {
+      // For users, always show "Bot modu" (don't expose "Canlı destek modu").
+      document.getElementById("modeBadge").textContent = "Bot modu";
+    });
+
+    // --- Audio and typing effects (soft) ---
+    (function(){
+      
+
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const master = ctx.createGain();
+      // load saved volume (0.0 - 1.0) from cookie or localStorage
+      const savedVol = parseFloat(getCookie('makarna_audio_volume') || localStorage.getItem('makarna_audio_volume') || '0.06');
+      const savedMuted = (getCookie('makarna_audio_muted') === '1') || (localStorage.getItem('makarna_audio_muted') === '1');
+      master.gain.value = savedMuted ? 0 : savedVol;
+      master.connect(ctx.destination);
+      function resume(){ if (ctx.state === 'suspended') ctx.resume(); }
+
+      function playTone(freq, dur=0.12, type='sine', amp=0.03){
+        try{ resume(); }catch(e){}
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 6000;
+        o.type = type; o.frequency.value = freq;
+        g.gain.value = 0.0001;
+        o.connect(g); g.connect(f); f.connect(master);
+        const t = ctx.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(amp, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+
+      // Attempt to use sample files if available, otherwise fallback to synth
+      let sampleNotify = null, sampleAlert = null, sampleUpload = null, sampleClick = null;
+      try{
+        sampleNotify = new Audio('/static/sounds/notify.ogg'); sampleNotify.addEventListener('error', ()=> sampleNotify=null);
+        sampleAlert = new Audio('/static/sounds/alert.ogg'); sampleAlert.addEventListener('error', ()=> sampleAlert=null);
+        sampleUpload = new Audio('/static/sounds/upload.ogg'); sampleUpload.addEventListener('error', ()=> sampleUpload=null);
+        sampleClick = new Audio('/static/sounds/click.ogg'); sampleClick.addEventListener('error', ()=> sampleClick=null);
+      }catch(e){ sampleNotify = sampleAlert = sampleUpload = sampleClick = null; }
+
+      window.playNotificationSound = function(){ if (sampleNotify){ sampleNotify.currentTime=0; sampleNotify.play().catch(()=>playTone(520,0.12,'sine',0.028)); } else { playTone(520,0.12,'sine',0.028); setTimeout(()=>playTone(720,0.08,'sine',0.018),120); } };
+      window.playAlertSound = function(){ if (sampleAlert){ sampleAlert.currentTime=0; sampleAlert.play().catch(()=>playTone(380,0.18,'sine',0.038)); } else { playTone(380,0.18,'sine',0.038); setTimeout(()=>playTone(520,0.14,'sine',0.028),160); } };
+      window.playUploadSound = function(){ if (sampleUpload){ sampleUpload.currentTime=0; sampleUpload.play().catch(()=>playTone(620,0.09,'sine',0.02)); } else { playTone(620,0.09,'sine',0.02); setTimeout(()=>playTone(840,0.06,'sine',0.014),90); } };
+      window.playClickSound = function(){ if (sampleClick){ sampleClick.currentTime=0; sampleClick.play().catch(()=>playTone(880,0.05,'sine',0.01)); } else { playTone(880,0.05,'sine',0.01); } };
+
+      // Expose volume controls
+      window.setMasterVolume = function(v){ const vol = Math.max(0, Math.min(1, v)); master.gain.value = vol; localStorage.setItem('makarna_audio_volume', String(vol)); setCookie('makarna_audio_volume', String(vol), 365); };
+      window.setMuted = function(m){ if (m){ master.gain.value = 0; localStorage.setItem('makarna_audio_muted','1'); setCookie('makarna_audio_muted','1',365); } else { const vol = parseFloat(localStorage.getItem('makarna_audio_volume')||getCookie('makarna_audio_volume')||'0.06'); master.gain.value = vol; localStorage.removeItem('makarna_audio_muted'); setCookie('makarna_audio_muted','0',365); } };
+
+      // init UI controls (call immediately or on DOMContentLoaded)
+      function initAudioUI(){
+        const slider = document.getElementById('volumeSlider');
+        const muteBtn = document.getElementById('muteBtn');
+        if (slider){ slider.value = Math.round((savedVol||0.06)*100); slider.addEventListener('input', (e)=>{ const v = Number(e.target.value)/100; window.setMasterVolume(v); if (localStorage.getItem('makarna_audio_muted')==='1'){ localStorage.removeItem('makarna_audio_muted'); } muteBtn.textContent = v>0? '🔊':'🔈'; }); }
+        if (muteBtn){ muteBtn.addEventListener('click', ()=>{ const muted = localStorage.getItem('makarna_audio_muted')==='1'; window.setMuted(!muted); muteBtn.textContent = muted? '🔊':'🔈'; }); muteBtn.textContent = savedMuted? '🔈':'🔊'; }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAudioUI); else initAudioUI();
+
+      // Typing sound: very soft, slow interval
+      const typingIntervals = {};
+      window.startTypingSound = function(roomId){
+        if (typingIntervals[roomId]) return;
+        resume();
+        const iv = setInterval(()=>{ playTone(720 + Math.random()*80, 0.06, 'sine', 0.006); }, 340);
+        typingIntervals[roomId] = iv;
+      };
+      window.stopTypingSound = function(roomId){ const iv = typingIntervals[roomId]; if (iv){ clearInterval(iv); delete typingIntervals[roomId]; } };
+
+      // Ensure AudioContext resumes on user interaction (required in some browsers)
+      document.addEventListener('click', ()=>{ try{ ctx.resume(); }catch(e){} }, { once: true });
+
+      socket.on('chat_message', (message) => {
+        try{
+          const roomId = message.room_id;
+          if (message.sender === 'ai'){
+            const typingEl = document.getElementById(`typing-${roomId}`);
+            if (typingEl){ typingEl.remove(); window.stopTypingSound(roomId); }
+            window.playNotificationSound();
+          } else if (message.sender === 'user'){
+            const localId = localStorage.getItem(userIdKey);
+            if (message.user_id && message.user_id !== localId){ window.playNotificationSound(); }
+          }
+        }catch(e){}
+      });
+
+      socket.on('global_announcement', ()=>{ window.playAlertSound(); });
+      socket.on('admin_notice', ()=>{ window.playAlertSound(); });
+      socket.on('admin_chat_message', ()=>{ window.playNotificationSound(); });
+    })();
+
+    // Theme toggle (light/dark)
+    (function(){
+      const toggle = document.getElementById('themeToggle');
+      const storageKey = 'makarna_theme';
+      function applyTheme(theme){
+        document.body.classList.toggle('theme-light', theme === 'light');
+        toggle.textContent = theme === 'light' ? 'Karanlık' : 'Aydınlık';
+      }
+      // prefer cookie, then localStorage
+      const saved = getCookie('makarna_theme') || localStorage.getItem(storageKey) || 'dark';
+      applyTheme(saved);
+      toggle.addEventListener('click', ()=>{
+        const cur = document.body.classList.contains('theme-light') ? 'light' : 'dark';
+        const next = cur === 'light' ? 'dark' : 'light';
+        localStorage.setItem(storageKey, next);
+        setCookie('makarna_theme', next, 365);
+        applyTheme(next);
+      });
+    })();
+
+    socket.on("auth_error", (payload) => {
+      alert(payload.error);
+      window.location.href = "{{ url_for('logout') }}";
+    });
+
+    showAppIfConsented();
+  </script>
+  {% endif %}
+</body>
+</html>

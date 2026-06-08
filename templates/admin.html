@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makarna AI Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+  {% if not authorized %}
+  <main class="auth-screen admin-auth">
+    <section class="auth-layout admin-layout">
+      <div class="auth-copy">
+        <div class="brand-mark danger-mark">A</div>
+        <p class="eyebrow">Yetkili panel</p>
+        {% if setup_required %}
+        <h1>Admin hesabını kur.</h1>
+        <p>İlk çalıştırmada panel kilitlidir. Bir yönetici hesabı oluşturduktan sonra bu ekran normal giriş moduna geçer.</p>
+        {% else %}
+        <h1>Admin Girişi</h1>
+        <p>Bu alan sadece yetkili canlı destek ve moderasyon personeli içindir.</p>
+        {% endif %}
+      </div>
+      <div class="auth-stack">
+        {% if not setup_required %}
+        <form method="post" class="auth-panel compact">
+          <input type="hidden" name="mode" value="login">
+          <h2>Giriş yap</h2>
+          {% if error %}<p class="error">{{ error }}</p>{% endif %}
+          <input name="username" autocomplete="username" placeholder="Admin kullanıcı adı" required>
+          <input name="password" type="password" autocomplete="current-password" placeholder="Admin şifresi" required>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;"><input type="checkbox" name="remember"> Beni hatırla</label>
+          <button class="primary-button danger" type="submit">Giriş yap</button>
+        </form>
+        {% endif %}
+        <form method="post" class="auth-panel compact secondary-panel">
+          <input type="hidden" name="mode" value="{{ 'setup' if setup_required else 'register' }}">
+          <h2>{{ "İlk admini oluştur" if setup_required else "Admin kaydı" }}</h2>
+          {% if register_error %}<p class="error">{{ register_error }}</p>{% endif %}
+          <input name="username" autocomplete="username" placeholder="Yeni admin kullanıcı adı" required>
+          <input name="password" type="password" autocomplete="new-password" placeholder="Yeni admin şifresi" required>
+          <input name="registration_code" type="password" placeholder="Admin kayıt kodu" required>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;"><input type="checkbox" name="remember"> Beni hatırla</label>
+          <button class="ghost-button" type="submit">{{ "Admin oluştur" if setup_required else "Kayıt ol" }}</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  {% else %}
+    <main class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="brand-line">
+        <span class="brand-mark small danger-mark">A</span>
+        <h2>Aktif Odalar</h2>
+      </div>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+        <button id="themeToggle" class="theme-toggle">Aydınlık</button>
+        <div id="audioControls" style="display:inline-flex;align-items:center;gap:8px;">
+          <button id="muteBtn" class="icon-button" title="Sessiz/Çal">🔊</button>
+          <input id="volumeSlider" type="range" min="0" max="100" value="60" style="width:120px;">
+        </div>
+      </div>
+      <a class="ghost-link" href="{{ url_for('admin_logout') }}">{{ _t('auth.login') }} / {{ _t('auth.register') }}</a>
+      
+
+      <div id="adminRooms" class="room-list"></div>
+    </aside>
+    <section class="admin-main">
+      <header class="topbar">
+        <button id="modeToggle" class="primary-button">{{ _t('admin.header.bot_mode') }}</button>
+        <button id="adminChatToggle" class="primary-button secondary">Yönetici Sohbeti</button>
+        <button id="membersToggle" class="primary-button secondary">Üyeler</button>
+        <span id="selectedRoom">Oda seçilmedi</span>
+        <button id="renameRoomBtn" class="ghost-button">Oda adını değiştir</button>
+        <button id="setAiNameBtn" class="ghost-button">AI adını ayarla</button>
+        <button id="kickUserBtn" class="ghost-button danger">{{ _t('admin.button.kick') }}</button>
+        <button id="banUserBtn" class="primary-button danger">{{ _t('admin.button.ban') }}</button>
+        <button id="unbanUserBtn" class="ghost-button">{{ _t('admin.button.unban') }}</button>
+        <button id="warnUserBtn" class="ghost-button">{{ _t('admin.button.warn') }}</button>
+        <button id="muteUserBtn" class="ghost-button">{{ _t('admin.button.mute') }}</button>
+        <button id="unmuteUserBtn" class="ghost-button">{{ _t('admin.button.unmute') }}</button>
+        <button id="promoteUserBtn" class="ghost-button">{{ _t('admin.button.promote') }}</button>
+        <button id="demoteUserBtn" class="ghost-button">{{ _t('admin.button.demote') }}</button>
+        <button id="listBansBtn" class="ghost-button">{{ _t('admin.button.list_bans') }}</button>
+        <button id="listUsersBtn" class="ghost-button">{{ _t('admin.button.list_users') }}</button>
+        <button id="forceLogoutBtn" class="ghost-button">{{ _t('admin.button.force_logout') }}</button>
+        <button id="regenCodesBtn" class="ghost-button">{{ _t('admin.button.regen_codes') }}</button>
+      </header>
+      <div id="adminNotices" class="notice-stack"></div>
+      <div id="adminMessages" class="messages admin-messages"></div>
+      <div id="adminChatPanel" class="messages admin-chat-panel" style="display:none;">
+        <div id="adminChatMessages"></div>
+      </div>
+      <div id="adminMembersPanel" class="messages admin-members-panel" style="display:none; padding:12px;">
+        <h3>Üyeler</h3>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+          <input id="membersSearch" placeholder="Ara kullanıcı..." style="flex:1;padding:6px;border-radius:6px;border:1px solid #ddd;">
+          <select id="membersPageSize" style="width:100px">
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+          </select>
+          <button id="refreshMembersBtn" class="ghost-button">Yenile</button>
+        </div>
+        <div id="membersList" style="max-height:360px;overflow:auto;"></div>
+        <div id="membersPager" style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+          <button id="membersPrev" class="ghost-button">&lt; Önceki</button>
+          <span id="membersPageInfo">1 / 1</span>
+          <button id="membersNext" class="ghost-button">Sonraki &gt;</button>
+        </div>
+      </div>
+      <div class="admin-actions">
+        <form id="directForm" class="composer">
+          <label class="icon-button" title="Dosya yükle">
+            <input id="adminFileInput" type="file" accept="*/*" hidden>
+            +
+          </label>
+          <input id="directInput" placeholder="Direkt mesaj">
+          <button class="primary-button" type="submit">Gönder</button>
+        </form>
+        <form id="globalForm" class="composer">
+          <input id="globalInput" placeholder="Global duyuru">
+          <button class="primary-button" type="submit">Duyur</button>
+        </form>
+        <form id="adminChatForm" class="composer">
+          <input id="adminChatInput" placeholder="Yöneticiler arası mesaj">
+          <button class="primary-button" type="submit">Gönder</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      const serverDevice = "{{ device_type }}" || 'desktop';
+      function guessDeviceFromClient(){
+        try{ if (navigator.userAgentData && navigator.userAgentData.mobile) return 'mobile'; }catch(e){}
+        const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+        if (w <= 760) return 'mobile';
+        if (w <= 1024) return 'tablet';
+        return 'desktop';
+      }
+      const clientDevice = guessDeviceFromClient();
+      const finalDevice = serverDevice && serverDevice !== 'desktop' ? serverDevice : clientDevice;
+      document.documentElement.classList.add('device-' + finalDevice);
+      window.deviceType = finalDevice;
+    })();
+    const socket = io();
+    let botAktif = true;
+    let selectedRoomId = null;
+    const roomMessages = {};
+
+    const adminRooms = document.getElementById("adminRooms");
+    const adminMessages = document.getElementById("adminMessages");
+    const selectedRoom = document.getElementById("selectedRoom");
+    const modeToggle = document.getElementById("modeToggle");
+
+    socket.on("connect", () => socket.emit("admin_join"));
+
+    function selectRoom(roomId) {
+      selectedRoomId = roomId;
+      // try to show display_name if available in snapshot
+      let display = roomId;
+      try{
+        const snap = JSON.parse(adminRooms.dataset.snapshot || '[]');
+        const r = snap.find(x=>x.room_id === roomId);
+        if (r && r.display_name) display = r.display_name;
+      }catch(e){}
+      selectedRoom.textContent = `Seçili oda: ${display}`;
+      renderRooms();
+      renderMessages();
+    }
+
+    function renderRooms(snapshot = null) {
+      if (snapshot) {
+        adminRooms.dataset.snapshot = JSON.stringify(snapshot);
+      }
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || "[]");
+      adminRooms.innerHTML = "";
+      rooms.forEach((room) => {
+        const row = document.createElement('div');
+        row.className = 'room-row';
+        const button = document.createElement("button");
+        button.className = "room-button" + (room.room_id === selectedRoomId ? " active" : "");
+        const display = room.display_name || (`Oda ${room.room_id}`);
+        button.textContent = `${display} — ${room.username} — ${room.message_count}`;
+        button.addEventListener("click", () => selectRoom(room.room_id));
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'ghost-button danger';
+        closeBtn.textContent = 'Kapat';
+        closeBtn.addEventListener('click', (e)=>{ e.stopPropagation(); if (confirm('Odayı kapat?')) socket.emit('close_room', { room_id: room.room_id }); });
+        row.appendChild(button);
+        row.appendChild(closeBtn);
+        adminRooms.appendChild(row);
+      });
+    }
+
+    function renderMessages() {
+      adminMessages.innerHTML = "";
+      (roomMessages[selectedRoomId] || []).forEach((message) => {
+        const row = document.createElement("div");
+        row.className = `message ${message.sender || "system"}`;
+        const meta = document.createElement("span");
+        meta.className = "message-meta";
+        meta.textContent = `${message.name || message.sender} - ${message.room_id || "global"}`;
+        row.appendChild(meta);
+        if (message.kind === "image") {
+          const img = document.createElement("img");
+          img.src = message.url;
+          img.alt = message.filename || "Görsel";
+          row.appendChild(img);
+        } else {
+          const text = document.createElement("p");
+          text.textContent = message.text;
+          row.appendChild(text);
+        }
+        adminMessages.appendChild(row);
+      });
+      adminMessages.scrollTop = adminMessages.scrollHeight;
+    }
+
+    socket.on("rooms_snapshot", (rooms) => {
+      renderRooms(rooms);
+      if (!selectedRoomId && rooms.length) selectRoom(rooms[0].room_id);
+    });
+
+    socket.on("admin_notice", (notice) => {
+      const item = document.createElement("div");
+      item.className = "admin-notice";
+      item.textContent = `UYARI: ${notice.text}`;
+      // If this is a close request, add Approve button
+      if (notice.type === 'request_close'){
+        const approve = document.createElement('button');
+        approve.className = 'primary-button';
+        approve.textContent = 'Kapat';
+        approve.addEventListener('click', ()=>{
+          if (confirm('Odayı kapat?')) socket.emit('close_room', { room_id: notice.room_id });
+        });
+        item.appendChild(approve);
+      }
+      const container = document.getElementById("adminNotices");
+      item.style.opacity = '1';
+      item.style.transition = 'opacity 0.6s ease';
+      container.prepend(item);
+      // auto-dismiss after 7s with fade
+      setTimeout(()=>{ item.style.opacity = '0'; setTimeout(()=>{ try{ item.remove(); }catch(e){} }, 600); }, 7000);
+      // play alert sound for admin notices
+      if (window.playAlertSound) window.playAlertSound();
+    });
+
+    socket.on("admin_message", (message) => {
+      const roomId = message.room_id || selectedRoomId;
+      if (!roomId) return;
+      roomMessages[roomId] ||= [];
+      if (!roomMessages[roomId].some((item) => item.id === message.id)) {
+        roomMessages[roomId].push(message);
+      }
+      if (!selectedRoomId) selectedRoomId = roomId;
+      renderMessages();
+    });
+
+    // Admin-to-admin chat handlers
+    const adminChatMessages = [];
+    const adminChatPanel = document.getElementById("adminChatPanel");
+    const adminChatMessagesEl = document.getElementById("adminChatMessages");
+
+    socket.on("admin_chat_history", (history) => {
+      adminChatMessages.length = 0;
+      history.forEach((m) => adminChatMessages.push(m));
+      renderAdminChat();
+    });
+
+    socket.on("admin_chat_message", (message) => {
+      adminChatMessages.push(message);
+      renderAdminChat();
+    });
+
+    function renderAdminChat() {
+      adminChatMessagesEl.innerHTML = "";
+      adminChatMessages.forEach((message) => {
+        const row = document.createElement("div");
+        row.className = `message admin-msg`;
+        const meta = document.createElement("span");
+        meta.className = "message-meta";
+        meta.textContent = `${message.name || message.sender} - ${message.created_at}`;
+        row.appendChild(meta);
+        const text = document.createElement("p");
+        text.textContent = message.text;
+        row.appendChild(text);
+        adminChatMessagesEl.appendChild(row);
+      });
+      adminChatMessagesEl.scrollTop = adminChatMessagesEl.scrollHeight;
+    }
+
+    // Toggle admin chat panel
+    const adminChatToggle = document.getElementById("adminChatToggle");
+    adminChatToggle.addEventListener("click", () => {
+      const showing = adminChatPanel.style.display !== "none";
+      adminChatPanel.style.display = showing ? "none" : "block";
+      document.getElementById("adminMessages").style.display = showing ? "block" : "none";
+    });
+
+    document.getElementById("adminChatForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("adminChatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit("admin_chat", { text });
+      input.value = "";
+    });
+
+    // Play notification when admins receive chat messages
+    socket.on("admin_message", (msg) => { if (window.playNotificationSound) window.playNotificationSound(); });
+
+    // Play and handle sounds for file upload success/fail
+    document.getElementById("adminFileInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file || !selectedRoomId) return;
+      if (botAktif) {
+        alert("Görsel göndermek için canlı destek modunu açın.");
+        event.target.value = "";
+        return;
+      }
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("room_id", selectedRoomId);
+      formData.append("user_id", "moderator");
+      formData.append("sender", "moderator");
+      formData.append("consent", "true");
+      const response = await fetch("/api/upload", { method: "POST", body: formData });
+      if (!response.ok) {
+        alert((await response.json()).error || "Yükleme başarısız.");
+      } else {
+        if (window.playUploadSound) window.playUploadSound();
+      }
+      event.target.value = "";
+    });
+
+    socket.on("bot_status", (status) => {
+      botAktif = status.bot_aktif;
+      modeToggle.textContent = botAktif ? "BOT MODU" : "CANLI DESTEK MODU";
+      modeToggle.classList.toggle("danger", !botAktif);
+    });
+
+    // Theme toggle for admin
+    (function(){
+      // Cookie helpers
+      function setCookie(name, value, days) {
+        let expires = "";
+        if (days) {
+          const d = new Date(); d.setTime(d.getTime() + (days*24*60*60*1000));
+          expires = "; expires=" + d.toUTCString();
+        }
+        document.cookie = name + "=" + encodeURIComponent(value) + expires + "; path=/";
+      }
+      function getCookie(name) {
+        const v = document.cookie.match('(?:^|; )' + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)');
+        return v ? decodeURIComponent(v[1]) : null;
+      }
+
+      const toggle = document.getElementById('themeToggle');
+      const storageKey = 'makarna_theme';
+      function applyTheme(theme){
+        document.body.classList.toggle('theme-light', theme === 'light');
+        toggle.textContent = theme === 'light' ? 'Karanlık' : 'Aydınlık';
+      }
+      const saved = getCookie('makarna_theme') || localStorage.getItem(storageKey) || 'dark';
+      applyTheme(saved);
+      toggle.addEventListener('click', ()=>{
+        const cur = document.body.classList.contains('theme-light') ? 'light' : 'dark';
+        const next = cur === 'light' ? 'dark' : 'light';
+        localStorage.setItem(storageKey, next);
+        setCookie('makarna_theme', next, 365);
+        applyTheme(next);
+      });
+    })();
+
+    // --- Shared audio functions for admin page (soft) ---
+    (function(){
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const master = ctx.createGain();
+      // prefer cookie then localStorage
+      function getCookie(name){ const v = document.cookie.match('(?:^|; )' + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)'); return v ? decodeURIComponent(v[1]) : null; }
+      const savedVol = parseFloat(getCookie('makarna_audio_volume') || localStorage.getItem('makarna_audio_volume') || '0.06');
+      const savedMuted = (getCookie('makarna_audio_muted') === '1') || (localStorage.getItem('makarna_audio_muted') === '1');
+      master.gain.value = savedMuted ? 0 : savedVol;
+      master.connect(ctx.destination);
+      function resume(){ if (ctx.state === 'suspended') ctx.resume(); }
+
+      function playTone(freq, dur=0.12, type='sine', amp=0.03){
+        try{ resume(); }catch(e){}
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 6000;
+        o.type = type; o.frequency.value = freq;
+        g.gain.value = 0.0001;
+        o.connect(g); g.connect(f); f.connect(master);
+        const t = ctx.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(amp, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+
+      let sampleNotify = null, sampleAlert = null, sampleUpload = null, sampleClick = null;
+      try{
+        sampleNotify = new Audio('/static/sounds/notify.ogg'); sampleNotify.addEventListener('error', ()=> sampleNotify=null);
+        sampleAlert = new Audio('/static/sounds/alert.ogg'); sampleAlert.addEventListener('error', ()=> sampleAlert=null);
+        sampleUpload = new Audio('/static/sounds/upload.ogg'); sampleUpload.addEventListener('error', ()=> sampleUpload=null);
+        sampleClick = new Audio('/static/sounds/click.ogg'); sampleClick.addEventListener('error', ()=> sampleClick=null);
+      }catch(e){ sampleNotify = sampleAlert = sampleUpload = sampleClick = null; }
+
+      window.playNotificationSound = function(){ if (sampleNotify){ sampleNotify.currentTime=0; sampleNotify.play().catch(()=>playTone(520,0.12,'sine',0.028)); } else { playTone(520,0.12,'sine',0.028); setTimeout(()=>playTone(720,0.08,'sine',0.018),120); } };
+      window.playAlertSound = function(){ if (sampleAlert){ sampleAlert.currentTime=0; sampleAlert.play().catch(()=>playTone(380,0.18,'sine',0.038)); } else { playTone(380,0.18,'sine',0.038); setTimeout(()=>playTone(520,0.14,'sine',0.028),160); } };
+      window.playUploadSound = function(){ if (sampleUpload){ sampleUpload.currentTime=0; sampleUpload.play().catch(()=>playTone(620,0.09,'sine',0.02)); } else { playTone(620,0.09,'sine',0.02); setTimeout(()=>playTone(840,0.06,'sine',0.014),90); } };
+      window.playClickSound = function(){ if (sampleClick){ sampleClick.currentTime=0; sampleClick.play().catch(()=>playTone(880,0.05,'sine',0.01)); } else { playTone(880,0.05,'sine',0.01); } };
+
+      window.setMasterVolume = function(v){ const vol = Math.max(0, Math.min(1, v)); master.gain.value = vol; localStorage.setItem('makarna_audio_volume', String(vol)); document.cookie = 'makarna_audio_volume='+String(vol)+'; path=/; max-age='+(365*24*60*60); };
+      window.setMuted = function(m){ if (m){ master.gain.value = 0; localStorage.setItem('makarna_audio_muted','1'); document.cookie = 'makarna_audio_muted=1; path=/; max-age='+(365*24*60*60); } else { const vol = parseFloat(localStorage.getItem('makarna_audio_volume')||getCookie('makarna_audio_volume')||'0.06'); master.gain.value = vol; localStorage.removeItem('makarna_audio_muted'); document.cookie = 'makarna_audio_muted=0; path=/; max-age='+(365*24*60*60); } };
+
+      // init UI controls
+      function initAudioUIAdmin(){
+        const slider = document.getElementById('volumeSlider');
+        const muteBtn = document.getElementById('muteBtn');
+        if (slider){ slider.value = Math.round((savedVol||0.06)*100); slider.addEventListener('input', (e)=>{ const v = Number(e.target.value)/100; window.setMasterVolume(v); if (localStorage.getItem('makarna_audio_muted')==='1'){ localStorage.removeItem('makarna_audio_muted'); } muteBtn.textContent = v>0? '🔊':'🔈'; }); }
+        if (muteBtn){ muteBtn.addEventListener('click', ()=>{ const muted = localStorage.getItem('makarna_audio_muted')==='1'; window.setMuted(!muted); muteBtn.textContent = muted? '🔊':'🔈'; }); muteBtn.textContent = savedMuted? '🔈':'🔊'; }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAudioUIAdmin); else initAudioUIAdmin();
+
+      document.addEventListener('click', ()=>{ try{ ctx.resume(); }catch(e){} }, { once: true });
+    })();
+
+    socket.on("admin_error", (payload) => alert(payload.error));
+
+    modeToggle.addEventListener("click", () => {
+      socket.emit("toggle_bot", { bot_aktif: !botAktif });
+    });
+
+    document.getElementById('renameRoomBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const name = prompt('Oda adı girin (gösterilecek):', '');
+      if (name != null) socket.emit('set_room_properties', { room_id: selectedRoomId, display_name: name });
+    });
+    document.getElementById('setAiNameBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const name = prompt('AI ismi girin (örn. Makarna AI):', 'Makarna AI');
+      if (name != null) socket.emit('set_room_properties', { room_id: selectedRoomId, ai_name: name });
+    });
+    document.getElementById('kickUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      // find username/user_id from snapshot
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      if (!confirm(`Kullanıcıyı at: ${r.username} (${r.user_id}) ?`)) return;
+      socket.emit('admin_kick', { user_id: r.user_id, reason: 'Atıldı by admin' });
+    });
+    document.getElementById('banUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      const reason = prompt('Ban nedeni (isteğe bağlı):','Kural ihlali');
+      const mins = prompt('Ban süresi dakika (boş bırakın kalıcı için):','');
+      if (!confirm(`Kullanıcıyı yasakla: ${r.username} ?`)) return;
+      socket.emit('admin_ban', { username: r.username, reason: reason, minutes: mins });
+    });
+
+    document.getElementById('unbanUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      if (!confirm(`Kullanıcıyı yasaktan çıkar: ${r.username} ?`)) return;
+      socket.emit('admin_unban', { username: r.username });
+    });
+
+    document.getElementById('warnUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      const reason = prompt('Uyarı nedeni (isteğe bağlı):','Kurallara uymama');
+      if (!confirm(`Kullanıcıyı uyar: ${r.username} ?`)) return;
+      socket.emit('admin_warn', { username: r.username, reason });
+    });
+
+    document.getElementById('muteUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      const mins = prompt('Susturma süresi dakika (boş kalırsa kalıcı):','');
+      if (!confirm(`Kullanıcıyı sustur: ${r.username} ?`)) return;
+      socket.emit('admin_mute', { username: r.username, minutes: mins });
+    });
+
+    document.getElementById('unmuteUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      if (!confirm(`Susturmayı kaldır: ${r.username} ?`)) return;
+      socket.emit('admin_unmute', { username: r.username });
+    });
+
+    document.getElementById('promoteUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      if (!confirm(`Kullanıcıyı admin yap: ${r.username} ?`)) return;
+      socket.emit('admin_promote', { username: r.username });
+    });
+
+    document.getElementById('demoteUserBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      if (!confirm(`Admin'liği kaldır: ${r.username} ?`)) return;
+      socket.emit('admin_demote', { username: r.username });
+    });
+
+    document.getElementById('listBansBtn').addEventListener('click', ()=>{
+      socket.emit('admin_list_bans', {});
+    });
+
+    document.getElementById('listUsersBtn').addEventListener('click', ()=>{
+      socket.emit('admin_list_users', {});
+    });
+
+    document.getElementById('forceLogoutBtn').addEventListener('click', ()=>{
+      if (!selectedRoomId) return alert('Önce bir oda seçin.');
+      const rooms = JSON.parse(adminRooms.dataset.snapshot || '[]');
+      const r = rooms.find(x=>x.room_id===selectedRoomId);
+      if (!r) return alert('Oda bilgisi bulunamadı.');
+      if (!confirm(`Kullanıcının oturumunu sonlandır: ${r.username} ?`)) return;
+      socket.emit('admin_force_logout', { username: r.username, user_id: r.user_id });
+    });
+
+    document.getElementById('regenCodesBtn').addEventListener('click', ()=>{
+      if (!confirm('Admin kayıt kodu ve paylaşım tokeni yeniden oluşturulsun mu?')) return;
+      socket.emit('admin_regen_codes', {});
+    });
+
+    socket.on('admin_bans_list', (payload)=>{
+      alert('Bans:\n' + JSON.stringify(payload.bans, null, 2));
+    });
+
+    socket.on('admin_users_list', (payload)=>{
+      alert('Users:\n' + JSON.stringify(payload.users.slice(0,200), null, 2));
+    });
+
+    socket.on('admin_regenerated_codes', (payload)=>{
+      alert('Yeni admin kodu ve paylaşım tokeni oluşturuldu:\n' + JSON.stringify(payload, null, 2));
+    });
+
+    // Members tab handling
+    const membersToggle = document.getElementById('membersToggle');
+    const adminMembersPanel = document.getElementById('adminMembersPanel');
+    const membersList = document.getElementById('membersList');
+    const refreshMembersBtn = document.getElementById('refreshMembersBtn');
+    const membersSearch = document.getElementById('membersSearch');
+    const membersPageSize = document.getElementById('membersPageSize');
+    const membersPrev = document.getElementById('membersPrev');
+    const membersNext = document.getElementById('membersNext');
+    const membersPageInfo = document.getElementById('membersPageInfo');
+
+    let currentUsers = [];
+    let filteredUsers = [];
+    let currentPage = 1;
+    let pageSize = parseInt(membersPageSize.value || '25', 10);
+
+    function showPanel(panel){
+      // hide other panels
+      document.getElementById('adminChatPanel').style.display = 'none';
+      adminMembersPanel.style.display = 'none';
+      adminMessages.style.display = 'block';
+      if (panel === 'members') adminMembersPanel.style.display = 'block';
+      if (panel === 'chat') document.getElementById('adminChatPanel').style.display = 'block';
+    }
+
+    membersToggle.addEventListener('click', ()=>{
+      const vis = adminMembersPanel.style.display !== 'block';
+      showPanel(vis ? 'members' : null);
+      if (vis) socket.emit('admin_list_users', {});
+    });
+
+    refreshMembersBtn.addEventListener('click', ()=> socket.emit('admin_list_users', {}));
+    membersSearch.addEventListener('input', ()=> { currentPage = 1; renderMembers(); });
+    membersPageSize.addEventListener('change', ()=> { pageSize = parseInt(membersPageSize.value,10); currentPage = 1; renderMembers(); });
+    membersPrev.addEventListener('click', ()=>{ if (currentPage>1) { currentPage--; renderMembers(); } });
+    membersNext.addEventListener('click', ()=>{ const maxp = Math.max(1, Math.ceil(filteredUsers.length / pageSize)); if (currentPage<maxp) { currentPage++; renderMembers(); } });
+
+    function renderMembers(){
+      const q = (membersSearch.value||'').trim().toLowerCase();
+      filteredUsers = currentUsers.filter(u=> u.username.toLowerCase().includes(q));
+      const total = filteredUsers.length;
+      const maxp = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > maxp) currentPage = maxp;
+      const start = (currentPage-1)*pageSize;
+      const pageItems = filteredUsers.slice(start, start+pageSize);
+      membersList.innerHTML = '';
+      if (!pageItems.length){ membersList.textContent = 'Kullanıcı bulunamadı.'; membersPageInfo.textContent = `0 / ${maxp}`; return; }
+      const table = document.createElement('table');
+      table.style.width = '100%';
+      table.style.borderCollapse = 'collapse';
+      pageItems.forEach(u=>{
+        const tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid #eee';
+        const td1 = document.createElement('td'); td1.style.padding='6px'; td1.textContent = u.username + ' ('+u.scope+')';
+        const td2 = document.createElement('td'); td2.style.padding='6px'; td2.style.textAlign='right';
+        const makeBtn = (txt, cls, cb) => { const b = document.createElement('button'); b.textContent = txt; b.className = cls; b.style.marginRight='6px'; b.addEventListener('click', cb); return b; };
+        td2.appendChild(makeBtn('Ban', 'ghost-button danger', ()=>{ if (confirm('Ban uygula?')) socket.emit('admin_ban',{username:u.username, minutes: ''}); }));
+        td2.appendChild(makeBtn('Unban', 'ghost-button', ()=>{ if (confirm('Yasağı kaldır?')) socket.emit('admin_unban',{username:u.username}); }));
+        td2.appendChild(makeBtn('Mute', 'ghost-button', ()=>{ const m = prompt('Dakika',''); socket.emit('admin_mute',{username:u.username, minutes:m}); }));
+        td2.appendChild(makeBtn('Unmute', 'ghost-button', ()=>{ socket.emit('admin_unmute',{username:u.username}); }));
+        td2.appendChild(makeBtn('Promote', 'ghost-button', ()=>{ if (confirm('Promote?')) socket.emit('admin_promote',{username:u.username}); }));
+        td2.appendChild(makeBtn('Demote', 'ghost-button', ()=>{ if (confirm('Demote?')) socket.emit('admin_demote',{username:u.username}); }));
+        td2.appendChild(makeBtn('Force Logout', 'ghost-button', ()=>{ if (confirm('Force logout?')) socket.emit('admin_force_logout',{username:u.username}); }));
+        tr.appendChild(td1); tr.appendChild(td2); table.appendChild(tr);
+      });
+      membersList.appendChild(table);
+      membersPageInfo.textContent = `${currentPage} / ${maxp}`;
+    }
+
+    socket.on('admin_users_list', (payload)=>{
+      currentUsers = payload.users || [];
+      currentPage = 1;
+      renderMembers();
+    });
+
+    document.getElementById("directForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("directInput");
+      const text = input.value.trim();
+      if (!selectedRoomId || !text) return;
+      if (botAktif) {
+        alert("Direkt mesaj için canlı destek modunu açın.");
+        return;
+      }
+      socket.emit("moderator_message", { room_id: selectedRoomId, text });
+      input.value = "";
+    });
+
+    document.getElementById("globalForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("globalInput");
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit("global_announcement", { text });
+      input.value = "";
+    });
+
+    document.getElementById("adminFileInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file || !selectedRoomId) return;
+      if (botAktif) {
+        alert("Görsel göndermek için canlı destek modunu açın.");
+        event.target.value = "";
+        return;
+      }
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("room_id", selectedRoomId);
+      formData.append("user_id", "moderator");
+      formData.append("sender", "moderator");
+      formData.append("consent", "true");
+      const response = await fetch("/api/upload", { method: "POST", body: formData });
+      if (!response.ok) alert((await response.json()).error || "Yükleme başarısız.");
+      event.target.value = "";
+    });
+  </script>
+  {% endif %}
+</body>
+</html>

@@ -1,0 +1,7 @@
+Flask>=3.0
+Flask-SocketIO>=5.3
+google-genai>=1.0
+python-dotenv>=1.0
+python-socketio>=5.11
+Werkzeug>=3.0
+pyngrok>=5.1

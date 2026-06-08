@@ -1,0 +1,50 @@
+{
+  "ban.access_denied": "Erişim Engellendi",
+  "ban.title": "Hesabınız yasaklandı",
+  "ban.reason": "Neden:",
+  "ban.duration": "Yasaklama süresi:",
+  "ban.permanent": "Bu yasak kalıcıdır veya tarih belirtilmemiştir.",
+  "ban.contact": "Eğer itiraz etmek isterseniz yetkili bir yönetici ile iletişime geçin.",
+  "ban.logout": "Çıkış ve tekrar dene",
+
+  "admin.title": "Makarna AI Admin",
+  "admin.header.bot_mode": "BOT MODU",
+  "admin.button.kick": "Kick",
+  "admin.button.ban": "Ban",
+  "admin.button.unban": "Unban",
+  "admin.button.warn": "Warn",
+  "admin.button.mute": "Mute",
+  "admin.button.unmute": "Unmute",
+  "admin.button.promote": "Promote",
+  "admin.button.demote": "Demote",
+  "admin.button.list_bans": "List Bans",
+  "admin.button.list_users": "List Users",
+  "admin.button.force_logout": "Force Logout",
+  "admin.button.regen_codes": "Regen Codes",
+
+  "auth.login": "Giriş yap",
+  "auth.register": "Kayıt ol",
+  "auth.remember": "Beni hatırla",
+
+  "home.tagline": "Hibrit AI destek masası.",
+  "home.description": "Yapay zeka yanıtları, canlı destek devri, güvenli görsel yükleme ve kullanıcı hafızası tek bir arayüzde.",
+  "home.hero_title": "Sohbet, canlı destek ve duyurular tek ekranda.",
+
+  "consent.title": "Gizlilik ve açık rıza",
+  "consent.text": "Bu uygulamada sohbet mesajları tarayıcı LocalStorage alanında tutulur. Görsel yüklerseniz dosya sunucuda saklanır ve yetkili canlı destek ekibi tarafından görülebilir.",
+  "consent.confirm": "Gizlilik bilgilendirmesini okudum; sohbet ve isteğe bağlı görsel paylaşımı için açık rıza veriyorum.",
+  "consent.enter": "Chate geç",
+
+  "nav.home": "Ev",
+  "nav.chat": "AI Sohbetleri",
+  "nav.friends": "Arkadaşlar",
+  "nav.search": "Arama",
+
+  "button.new_chat": "+ Yeni Sohbet",
+  "composer.placeholder": "Mesaj yazın",
+  "composer.send": "Gönder",
+
+  "lang.select": "Dil seçin",
+  "lang.tr": "Türkçe",
+  "lang.en": "English"
+}

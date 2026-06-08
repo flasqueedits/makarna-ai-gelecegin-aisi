@@ -1,0 +1,82 @@
+{
+  "users": {
+    "sa123": {
+      "password_hash": "scrypt:32768:8:1$ywSB3TJT14TJsdbf$55fa630cf346ea07586c9f2e7a8d1b17004e9af296623be3654126e57d8d108b6e74eaeb49d9d68946e8ecedb9d7b1404ae7d9fcf21b4f83872e09b584c8b44d",
+      "created_at": "2026-06-02T15:10:32.534958+00:00",
+      "banned": true,
+      "ban_reason": "31 çekti",
+      "banned_until": null
+    },
+    "flasqueedits599@gmail.com": {
+      "password_hash": "scrypt:32768:8:1$6P5Itm6EgNqmscKo$8d50e1c0ec987a467b3685802ee3b68fd155063aa67672262990f0726643173f1c76dfcefe297220847cacdfea62e63adffad1d932d12b9658d8bd6f30dd4b51",
+      "created_at": "2026-06-02T15:39:07.246908+00:00"
+    },
+    "flasbabapro31": {
+      "password_hash": "scrypt:32768:8:1$ytZJb3qffqqD7ctz$c1a590e37ccd3e6ba1c8501aa50dd3c010e4327686449d731ff3bb1174e8f919b0cbb628ed630903d93da32f597539b031982aac325b1bda69a26b689a754188",
+      "created_at": "2026-06-02T17:24:55.182868+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    },
+    "negro": {
+      "password_hash": "scrypt:32768:8:1$qrfRD9eNy98G6MBN$d7c85b3f694b9858a6d1308f6f0682665f142b1bb52d5de8aebfef35917267a669f3820bf0d8daf92dd80134712741945d421ee4d63ae88ac25bae81b357e3a6",
+      "created_at": "2026-06-06T20:03:49.509499+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    }
+  },
+  "admins": {
+    "flas": {
+      "password_hash": "scrypt:32768:8:1$3uWbPiyuPCO2kKNs$2c460bf350611c4536ad262bfce60256ad65c67e079abd45ca883713126dd9bbdb15241ff72f0e7932bf99cb7343e615e281b56e0c65c234889d73f825647bf0",
+      "created_at": "2026-06-02T15:10:10.003260+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    },
+    "flasqueedits599@gmail.com": {
+      "password_hash": "scrypt:32768:8:1$9RQHASlVJg6xOfm6$b1f6a7d8b15a04fdd6a3c326c26149fa34cdd947c42e1b7a205b5cba86151d1d105448d4925a9a3d16df9502d92651af944cbd6ffb72ec637ce52aedd23521f2",
+      "created_at": "2026-06-02T15:38:47.976801+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    },
+    "ssssa": {
+      "password_hash": "scrypt:32768:8:1$qYpe5GQP54VDzMcw$441e879b089b464844f7c781fc7fcf2a653032804bddd9c9f88b37de0929cb3f9407f73dd84649ae9dcc81c9b91ab88535621b21c1646fe59bd2433097a2fbcd",
+      "created_at": "2026-06-02T15:47:33.976866+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    },
+    "auto_admin": {
+      "password_hash": "scrypt:32768:8:1$s2ruQiiLKZ27U3x7$1c3e217683f23909a75090bd67b383c79e3468fcd0ef5387e81e12b64d3841526d894ce1d9db10707ffe37af8f4cf8a2a540c65442e8ba03ed8daf233fad685b",
+      "created_at": "2026-06-02T15:53:43.493616+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    },
+    "cicikuscuk10@gmail.com": {
+      "password_hash": "scrypt:32768:8:1$y7OjjOb56GgHf3vI$226d8a64aa4501961393ae1637e53f8c5e5e3e1da28bd42034a75c514e5cd6b7ef88f8feba7f21037df42a6cabeca59c44dff5d99c42cfd77912ff353dd09f00",
+      "created_at": "2026-06-02T17:29:57.078509+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    },
+    "flasbabapro31": {
+      "password_hash": "scrypt:32768:8:1$v7pcKo5BTYMyBxUq$d4c8c2fe26bed25ff5c98a10176934e97dd19f35c0881eea6ba96b5d62a2a72c8dd5117ad839e46de16c089506a1594df93acf6be506f19b6f380f45de8580cf",
+      "created_at": "2026-06-02T17:30:30.938150+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null,
+      "remember_token": "45h3VvDAZVai1dKRTG5kGBiJMCuoAxkf8Mteclmcnr4",
+      "remember_until": "2026-07-06T11:13:47.885502+00:00"
+    },
+    "SÜPER ADMİN": {
+      "password_hash": "scrypt:32768:8:1$vSeM4gOALHw4RPf5$3027df5c1e38a5677efb209890bc9f985a2fc81221de73e7e46719696098132122f947658229cfe0d69fd27dab3a73ff6a5af8c0be15faad5f4632d1e8f3e08b",
+      "created_at": "2026-06-02T17:33:20.294980+00:00",
+      "banned": false,
+      "ban_reason": null,
+      "banned_until": null
+    }
+  }
+}

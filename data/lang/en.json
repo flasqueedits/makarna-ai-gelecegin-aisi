@@ -1,0 +1,50 @@
+{
+  "ban.access_denied": "Access Denied",
+  "ban.title": "Your account has been banned",
+  "ban.reason": "Reason:",
+  "ban.duration": "Ban duration:",
+  "ban.permanent": "This ban is permanent or no end date provided.",
+  "ban.contact": "If you wish to appeal, contact an administrator.",
+  "ban.logout": "Logout and try again",
+
+  "admin.title": "Makarna AI Admin",
+  "admin.header.bot_mode": "BOT MODE",
+  "admin.button.kick": "Kick",
+  "admin.button.ban": "Ban",
+  "admin.button.unban": "Unban",
+  "admin.button.warn": "Warn",
+  "admin.button.mute": "Mute",
+  "admin.button.unmute": "Unmute",
+  "admin.button.promote": "Promote",
+  "admin.button.demote": "Demote",
+  "admin.button.list_bans": "List Bans",
+  "admin.button.list_users": "List Users",
+  "admin.button.force_logout": "Force Logout",
+  "admin.button.regen_codes": "Regen Codes",
+
+  "auth.login": "Login",
+  "auth.register": "Register",
+  "auth.remember": "Remember me",
+
+  "home.tagline": "Hybrid AI support desk.",
+  "home.description": "AI responses, live support takeover, secure image uploads and user memory in one UI.",
+  "home.hero_title": "Chat, live support and announcements in one screen.",
+
+  "consent.title": "Privacy & consent",
+  "consent.text": "Chat messages are stored in browser LocalStorage. If you upload images they will be stored on the server and visible to support staff.",
+  "consent.confirm": "I have read the privacy notice and consent to chat and optional image sharing.",
+  "consent.enter": "Enter chat",
+
+  "nav.home": "Home",
+  "nav.chat": "AI Chats",
+  "nav.friends": "Friends",
+  "nav.search": "Search",
+
+  "button.new_chat": "+ New Chat",
+  "composer.placeholder": "Type a message",
+  "composer.send": "Send",
+
+  "lang.select": "Select language",
+  "lang.tr": "Türkçe",
+  "lang.en": "English"
+}

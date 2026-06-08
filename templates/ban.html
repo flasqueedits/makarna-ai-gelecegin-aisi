@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hesap Yasaklandı</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="auth-screen">
+    <section class="auth-layout">
+      <div class="auth-copy glass">
+        <div class="brand-mark danger-mark">!</div>
+        <p class="eyebrow">{{ _t('ban.access_denied') }}</p>
+        <h1>{{ _t('ban.title') }}</h1>
+        {% if reason %}
+        <p><strong>{{ _t('ban.reason') }}</strong> {{ reason }}</p>
+        {% endif %}
+        {% if until_display %}
+        <p><strong>{{ _t('ban.duration') }}</strong> {{ until_display }}</p>
+        {% elif until_raw %}
+        <p><strong>{{ _t('ban.duration') }}</strong> {{ until_raw }}</p>
+        {% else %}
+        <p>{{ _t('ban.permanent') }}</p>
+        {% endif %}
+        <p>{{ _t('ban.contact') }}</p>
+        <div style="margin-top:16px;">
+          <a class="ghost-link" href="{{ url_for('logout') }}">{{ _t('ban.logout') }}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

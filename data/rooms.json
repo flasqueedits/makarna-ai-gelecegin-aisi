@@ -1,0 +1,199 @@
+{
+  "13e5c788-c": {
+    "room_id": "13e5c788-c",
+    "user_id": "efc00f3af7b0",
+    "username": "flasbabapro31",
+    "display_name": "Oda 13e5c788-c",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-02T19:18:57.505718+00:00",
+    "history": [
+      {
+        "id": "94487f55917046b583b66c7b1f5a6298",
+        "kind": "text",
+        "sender": "user",
+        "name": "flasbabapro31",
+        "room_id": "13e5c788-c",
+        "user_id": "efc00f3af7b0",
+        "text": "sa",
+        "created_at": "2026-06-02T19:19:06.141421+00:00"
+      },
+      {
+        "id": "3e3db51479f440a3a6cda9065f4f1b7e",
+        "kind": "text",
+        "sender": "moderator",
+        "name": "Makarna AI",
+        "room_id": "13e5c788-c",
+        "user_id": "efc00f3af7b0",
+        "text": "as",
+        "created_at": "2026-06-02T19:19:14.506105+00:00"
+      },
+      {
+        "id": "fe944cc298e7454d936459549a185c8f",
+        "kind": "text",
+        "sender": "user",
+        "name": "flasbabapro31",
+        "room_id": "13e5c788-c",
+        "user_id": "efc00f3af7b0",
+        "text": "aq",
+        "created_at": "2026-06-02T19:19:32.708865+00:00"
+      }
+    ]
+  },
+  "b0745f8b-b": {
+    "room_id": "b0745f8b-b",
+    "user_id": "01bf220b5705",
+    "username": "flasbabapro31",
+    "display_name": "Oda b0745f8b-b",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-02T19:23:46.010872+00:00",
+    "history": [
+      {
+        "id": "73fd6ab657e9487bb2a02c8fa4edbf83",
+        "kind": "text",
+        "sender": "user",
+        "name": "flasbabapro31",
+        "room_id": "b0745f8b-b",
+        "user_id": "01bf220b5705",
+        "text": "aw",
+        "created_at": "2026-06-02T19:23:58.683021+00:00"
+      },
+      {
+        "id": "0711f24a928e4a04a2b582f85bffc9f1",
+        "kind": "video",
+        "sender": "user",
+        "name": "flasbabapro31",
+        "room_id": "b0745f8b-b",
+        "user_id": "01bf220b5705",
+        "url": "/static/uploads/660cc28cd7494e5a846203f591c538ac.mp4",
+        "filename": "Man_in_banana_suit_dancing_202606021804.mp4",
+        "created_at": "2026-06-02T19:24:14.537527+00:00"
+      },
+      {
+        "id": "2b51a89b0fb04c29acecc7fbc67701b5",
+        "kind": "text",
+        "sender": "moderator",
+        "name": "Makarna AI",
+        "room_id": "b0745f8b-b",
+        "user_id": "01bf220b5705",
+        "text": "sus lan",
+        "created_at": "2026-06-02T19:24:17.120571+00:00"
+      }
+    ]
+  },
+  "3d22b931-0": {
+    "room_id": "3d22b931-0",
+    "user_id": "c1cd9fc16be1",
+    "username": "flasbabapro31",
+    "display_name": "Oda 3d22b931-0",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-06T11:03:07.137702+00:00",
+    "history": []
+  },
+  "c8a96302-0": {
+    "room_id": "c8a96302-0",
+    "user_id": "f726c4020064",
+    "username": "flasbabapro31",
+    "display_name": "Oda c8a96302-0",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-06T11:32:50.572065+00:00",
+    "history": []
+  },
+  "9f4a780e-6": {
+    "room_id": "9f4a780e-6",
+    "user_id": "f13a2d430e75",
+    "username": "flasbabapro31",
+    "display_name": "Oda 9f4a780e-6",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-06T12:06:38.179724+00:00",
+    "history": []
+  },
+  "c3f496cd-9": {
+    "room_id": "c3f496cd-9",
+    "user_id": "ba4ae0e87310",
+    "username": "flasbabapro31",
+    "display_name": "Oda c3f496cd-9",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-06T17:17:41.698863+00:00",
+    "history": []
+  },
+  "ae1dd51d-e": {
+    "room_id": "ae1dd51d-e",
+    "user_id": "f952583636fe",
+    "username": "negro",
+    "display_name": "Oda ae1dd51d-e",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-06T20:03:55.008172+00:00",
+    "history": [
+      {
+        "id": "b63e95525d14439bb710135bad1b916c",
+        "kind": "text",
+        "sender": "user",
+        "name": "negro",
+        "room_id": "ae1dd51d-e",
+        "user_id": "f952583636fe",
+        "text": "yarrak",
+        "created_at": "2026-06-06T20:04:06.298466+00:00"
+      },
+      {
+        "id": "e01ba1e9b0ed4779b7c00a43a251adeb",
+        "kind": "text",
+        "sender": "ai",
+        "name": "Makarna AI",
+        "room_id": "ae1dd51d-e",
+        "user_id": "f952583636fe",
+        "text": "Gemini API anahtarı yapılandırılmadı. Otomatik yanıtlar için GEMINI_API_KEY ortam değişkenini tanımlayın.",
+        "created_at": "2026-06-06T20:04:06.304757+00:00"
+      },
+      {
+        "id": "5cf252273d42462db745742136803423",
+        "kind": "text",
+        "sender": "user",
+        "name": "negro",
+        "room_id": "ae1dd51d-e",
+        "user_id": "f952583636fe",
+        "text": "sa",
+        "created_at": "2026-06-06T20:06:48.655203+00:00"
+      },
+      {
+        "id": "f808fb20f2e54abea9da0f6b65a2078b",
+        "kind": "text",
+        "sender": "ai",
+        "name": "Makarna AI",
+        "room_id": "ae1dd51d-e",
+        "user_id": "f952583636fe",
+        "text": "Gemini API anahtarı yapılandırılmadı. Otomatik yanıtlar için GEMINI_API_KEY ortam değişkenini tanımlayın.",
+        "created_at": "2026-06-06T20:06:48.659670+00:00"
+      }
+    ]
+  },
+  "0a3d4659-8": {
+    "room_id": "0a3d4659-8",
+    "user_id": "e1a8b11daf73",
+    "username": "flasbabapro31",
+    "display_name": "Oda 0a3d4659-8",
+    "ai_name": "Makarna AI",
+    "created_at": "2026-06-07T07:57:41.025703+00:00",
+    "history": [
+      {
+        "id": "44c7ae361e1f4c2babbce90c067e38d7",
+        "kind": "text",
+        "sender": "user",
+        "name": "flasbabapro31",
+        "room_id": "0a3d4659-8",
+        "user_id": "e1a8b11daf73",
+        "text": "purnacı",
+        "created_at": "2026-06-07T07:58:09.861766+00:00"
+      },
+      {
+        "id": "cb4064e9349b441180fc3e8c3f692b54",
+        "kind": "text",
+        "sender": "ai",
+        "name": "Makarna AI",
+        "room_id": "0a3d4659-8",
+        "user_id": "e1a8b11daf73",
+        "text": "Gemini API anahtarı yapılandırılmadı. Otomatik yanıtlar için GEMINI_API_KEY ortam değişkenini tanımlayın.",
+        "created_at": "2026-06-07T07:58:09.875844+00:00"
+      }
+    ]
+  }
+}
